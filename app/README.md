@@ -73,7 +73,7 @@ ATTRS{idVendor}=="04d8", ATTRS{idProduct}=="000a", ENV{ID_MM_DEVICE_IGNORE}="1"
 ## Tests
 
 ```sh
-node --test app/tests/
+node --test app/tests/*.test.mjs
 ```
 
 The tests cover reply parsing, value scaling, the bootloader framing and CRC, and full sessions
