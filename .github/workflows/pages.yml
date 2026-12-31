@@ -3,7 +3,9 @@ name: Deploy web app to GitHub Pages
 on:
   push:
     branches: [main]
-    paths: ["app/**", ".github/workflows/pages.yml"]
+    paths: ["app/**", "scripts/**", ".github/workflows/pages.yml"]
+  schedule:
+    - cron: "17 4 * * *" # daily: refresh the firmware version lists
   workflow_dispatch:
 
 permissions:
@@ -33,11 +35,16 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Stage site
         run: |
           mkdir _site
           cp -r app/index.html app/css app/js _site/
           touch _site/.nojekyll
+      - name: Fetch firmware version lists
+        run: node scripts/fetch-firmware.mjs _site/firmware.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

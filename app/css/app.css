@@ -452,6 +452,14 @@ select.input { padding-right: 28px; }
 .progress-bar { height: 10px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--border); overflow: hidden; }
 .progress-bar > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.3s; }
 .status-line { margin-top: 8px; min-height: 22px; color: var(--text-2); display: flex; align-items: center; gap: 8px; }
+.fw-servers { display: flex; flex-direction: column; gap: 18px; }
+.fw-server-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+.fw-server-head h3 { font-size: 14px; }
+.fw-server-head a { font-size: 12.5px; }
+.fw-list td { vertical-align: top; }
+.fw-list td .badge { margin-top: 4px; }
+.fw-list tr.current td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.fw-list td.notes { white-space: pre-line; max-width: 340px; color: var(--text-2); }
 .checklist { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--text-2); }
 .reset-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
 .reset-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 14px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border); }

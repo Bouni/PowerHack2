@@ -49,6 +49,21 @@ python3 -m http.server 8000
 
 For other machines, put the `app/` folder behind any HTTPS server (nginx, Caddy, GitHub Pages, …).
 
+### Firmware version lists
+
+The firmware page shows which firmware the manufacturer publishes. Their update server only
+speaks plain HTTP without CORS, so the browser cannot read it from an HTTPS page. Instead
+`scripts/fetch-firmware.mjs` fetches the lists and writes `firmware.json` next to the app. The
+GitHub Pages workflow runs it on every deploy and once a day. When self-hosting, run it yourself
+(for example from cron):
+
+```sh
+node scripts/fetch-firmware.mjs app/firmware.json
+```
+
+Without the file the page falls back to the state last checked by hand. `app/firmware.json` is
+ignored by git, since it contains the manufacturer's data.
+
 ### Simulator
 
 Without a wheel, pick a product on the welcome page and press **Try the simulator**, or open

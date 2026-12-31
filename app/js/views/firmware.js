@@ -1,4 +1,5 @@
-import { h, card, icon, toast, pickFile, typedConfirm, badge, kv, fmtNumber } from '../ui.js';
+import { h, card, icon, toast, pickFile, typedConfirm, badge, kv, fmtNumber, modal } from '../ui.js';
+import { PRODUCTS } from '../registers.js';
 import { verifyHex, selectSection, hexRecords, imageCrc, Bootloader } from '../bootloader.js';
 import { requestPort, USB_FILTERS, webSerialSupported } from '../protocol.js';
 import { bound, page } from './common.js';
@@ -30,45 +31,113 @@ async function findPort(old) {
   }) ?? ports.find((p) => USB_FILTERS.some((f) => f.usbVendorId === p.getInfo().usbVendorId)) ?? null;
 }
 
-/**
- * Where the manufacturer publishes WheelDrive controller firmware. The original tool reads the
- * version list and downloads the file from here. Last checked 2026-12-31. The server only
- * speaks plain HTTP without CORS, so the browser cannot fetch it for us: the user downloads it.
+/*
+ * Where WheelDrive controller firmware comes from: the manufacturer's update server, which the
+ * original tool reads too. The server only speaks plain HTTP without CORS, so a page served over
+ * HTTPS cannot read it. The deploy workflow fetches the version lists (scripts/fetch-firmware.mjs)
+ * and publishes them next to the app as firmware.json. Without that file (self-hosted, offline),
+ * the state last checked by hand is shown.
  */
-export const FIRMWARE_SOURCE = {
-  checked: '2026-12-31',
-  folder: 'http://powertalk.indes.eu/firmware/wd/main/',
-  list: 'http://powertalk.indes.eu/firmware/wd/main/firmware_versions.xml',
-  testList: 'http://powertalktest.indes.eu/firmware/wd/main/firmware_versions.xml',
-  version: '4.500',
-  file: 'Wheeldrive_4500.hex',
-  systemTypes: [200, 202], // 201 (OEM) is only listed on the test server
+const SERVER = 'http://powertalk.indes.eu/firmware/wd/main/';
+const TEST_SERVER = 'http://powertalktest.indes.eu/firmware/wd/main/';
+const KNOWN = (version, base, types) => types.map((systemType) => ({
+  systemType, version, filename: 'Wheeldrive_4500.hex', url: base + 'Wheeldrive_4500.hex', notes: '', warning: false,
+}));
+const FALLBACK = {
+  fetched: '2026-12-31T10:00:00Z',
+  fallback: true,
+  servers: [
+    { id: 'release', label: 'Release server', list: SERVER + 'firmware_versions.xml', entries: KNOWN('4.500', SERVER, [200, 202]) },
+    { id: 'test', label: 'Test server', list: TEST_SERVER + 'firmware_versions.xml', entries: KNOWN('4.500 test', TEST_SERVER, [200, 201, 202]) },
+  ],
 };
+
+let published = null;
+/** The published version lists, loaded once per page visit. */
+export function loadPublished() {
+  published ??= fetch('firmware.json', { cache: 'no-cache' })
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+    .then((d) => (Array.isArray(d?.servers) ? d : Promise.reject(new Error('bad data'))))
+    .catch(() => FALLBACK);
+  return published;
+}
+
+const entryFor = (data, server, type) => data.servers.find((s) => s.id === server)?.entries.find((e) => e.systemType === type);
+// The original tool compares the wheel's reply with the listed version as plain text.
+const same = (a, b) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
+const day = (iso) => new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+const external = (href, text) => h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
+const productName = (type) => PRODUCTS[type]?.name ?? `System type ${type}`;
 
 /** Compares the installed controller firmware with the latest published release. */
 function releaseBadge(app, v) {
   const slot = h('span', {}, badge('updatable', 'ok'));
-  if (!FIRMWARE_SOURCE.systemTypes.includes(app.product.systemType)) return slot;
+  let installed, release;
+  const update = () => {
+    if (!release || installed === undefined) return;
+    slot.replaceChildren(same(installed, release.version) ? badge('latest release', 'ok') : badge(`${release.version} available`, 'warn'));
+  };
   app.watch(v.fw.id, v.fw.sub, (raw) => {
-    const installed = String(raw).trim().split(/\s+/)[0];
-    slot.replaceChildren(installed.toLowerCase() === FIRMWARE_SOURCE.version
-      ? badge('latest release', 'ok')
-      : badge(`${FIRMWARE_SOURCE.version} available`, 'warn'));
+    installed = raw;
+    update();
+  });
+  loadPublished().then((data) => {
+    release = entryFor(data, 'release', app.product.systemType);
+    update();
   });
   return slot;
 }
 
-function downloadCallout(p) {
-  const listed = FIRMWARE_SOURCE.systemTypes.includes(p.systemType);
-  const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
-  return h('div.callout', {}, icon('download'), h('div', {},
-    h('strong', {}, 'Where to get the file. '),
-    'The manufacturer publishes WheelDrive controller firmware on its update server; the original tool downloads it from there. ',
-    listed
-      ? h('span', {}, `Latest release when last checked (${FIRMWARE_SOURCE.checked}): version ${FIRMWARE_SOURCE.version}, `, link(FIRMWARE_SOURCE.folder + FIRMWARE_SOURCE.file, FIRMWARE_SOURCE.file), '. ')
-      : h('span', {}, `For the ${p.name} the server only lists a test build (`, link(FIRMWARE_SOURCE.testList, 'test version list'), '). '),
-    'Check the ', link(FIRMWARE_SOURCE.list, 'current version list'), ' for newer files. ',
-    h('span.muted', {}, 'The server only offers plain HTTP, so your browser may ask you to confirm the download. Save the file, then choose it below.')));
+function downloadCallout(app) {
+  const p = app.product;
+  const text = h('div', {}, h('strong', {}, 'Where to get the file. '), h('span.muted', {}, 'Loading the published versions…'));
+  loadPublished().then((data) => {
+    const rel = entryFor(data, 'release', p.systemType);
+    const test = entryFor(data, 'test', p.systemType);
+    const when = data.fallback ? `last checked ${day(data.fetched)}` : `as of ${day(data.fetched)}`;
+    text.replaceChildren(
+      h('strong', {}, 'Where to get the file. '),
+      'The manufacturer publishes WheelDrive controller firmware on its update server; the original tool downloads it from there. ',
+      rel ? h('span', {}, `Latest release for the ${p.name} (${when}): version ${rel.version}, `, external(rel.url, rel.filename), '. ')
+        : test ? h('span', {}, `For the ${p.name} only a test build is published (${when}): version ${test.version}, `, external(test.url, test.filename), '. ')
+          : h('span', {}, `No firmware is published for the ${p.name} (${when}). `),
+      'See ', h('a', { href: '#', onclick: (e) => {
+        e.preventDefault();
+        showVersionList(app, data);
+      } }, 'all published versions'), '. ',
+      h('span.muted', {}, 'The server only offers plain HTTP, so your browser may ask you to confirm the download. Save the file, then choose it below.'));
+  });
+  return h('div.callout', {}, icon('download'), text);
+}
+
+/** Shows the manufacturer's version lists. */
+export function showVersionList(app, data) {
+  const type = app.product?.systemType;
+  const installed = app.get('000', 'MAIN');
+  const server = (s) => h('section.fw-server', {},
+    h('div.fw-server-head', {}, h('h3', {}, s.label), external(s.list, 'Original list')),
+    s.error ? h('div.callout.warn', {}, icon('alert'), h('div', {}, `Could not be read when the list was fetched: ${s.error}`))
+      : s.entries.length === 0 ? h('p.muted', {}, 'No firmware listed.')
+        : h('div.table-wrap', {}, h('table.table.fw-list', {},
+          h('thead', {}, h('tr', {}, h('th', {}, 'Product'), h('th', {}, 'Version'), h('th', {}, 'File'), h('th', {}, 'Notes'))),
+          h('tbody', {}, s.entries.map((e) => h('tr', { class: e.systemType === type ? 'current' : '' },
+            h('td', {}, h('div', {}, productName(e.systemType)), h('div.small.muted', {}, `System type ${e.systemType}`),
+              e.systemType === type && badge('this wheel', 'ok')),
+            h('td', {}, h('div.mono', {}, e.version),
+              e.systemType === type && installed !== undefined && (same(installed, e.version) ? badge('installed', 'ok') : h('div.small.muted', {}, `installed: ${installed}`))),
+            h('td', {}, e.url ? external(e.url, e.filename) : e.filename || '–'),
+            h('td.notes', {}, e.warning && badge('read carefully', 'warn'), e.notes ? h('div', {}, e.notes) : h('span.muted', {}, data.fallback ? '–' : 'No notes'))))))));
+  return modal({
+    title: 'Published WheelDrive firmware',
+    wide: true,
+    body: h('div.fw-servers', {},
+      h('p.muted', {}, data.fallback
+        ? `The current lists could not be loaded, so this shows the state last checked by hand on ${day(data.fetched)}. Open the original lists for the latest information.`
+        : `Fetched from the manufacturer's update server on ${new Date(data.fetched).toLocaleString()}. The hosted app refreshes this once a day.`),
+      data.servers.map(server),
+      h('p.small.muted', {}, 'The test server holds pre-release builds. Only use them if you know why.')),
+    actions: [{ label: 'Close', value: true }],
+  });
 }
 
 export default {
@@ -250,7 +319,7 @@ export default {
             h('li', {}, 'A snapshot of all values is stored automatically before the update.')))),
       card('Controller firmware update', { icon: 'firmware', class: 'firmware' },
         h('div.callout.danger', {}, icon('alert'), h('div', {}, h('strong', {}, 'Experimental. '), 'The update protocol was reverse engineered from the original tool and has not been tested on a real wheel yet. A failed update can make the wheel unusable.')),
-        downloadCallout(p),
+        downloadCallout(app),
         h('div.fw-row', {}, choose, startBtn),
         fileInfo,
         h('div.fw-progress', {}, steps, bar, statusLine),
