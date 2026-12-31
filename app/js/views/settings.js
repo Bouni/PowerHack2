@@ -129,6 +129,7 @@ export default {
           h('p', {}, 'These values will be written. Each one is read back afterwards to check that the wheel accepted it.'),
           h('table.table.diff', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Setting'), h('th', {}, 'Current'), h('th', {}, 'New'))),
             h('tbody', {}, changed.map((r) => h('tr', {}, h('td', {}, r.reg.label, h('small.muted', {}, ` ${r.reg.id}${r.reg.sub ? `?${r.reg.sub}` : ''}`)), h('td', {}, r.original || '–'), h('td.new', {}, r.value, r.reg.unit ? ` ${r.reg.unit}` : ''))))),
+          h('p.small.muted', {}, 'Settings change how the wheel drives. Test the result carefully before using it. If the wheel was provided by your health insurer, it may belong to them: ask them before changing it.'),
         ],
         actions: [{ label: 'Cancel', value: null }, { label: 'Write', kind: 'primary', value: true }],
       });

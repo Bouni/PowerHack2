@@ -20,7 +20,7 @@ so there is nothing to install: open the page, plug in the wheel, press **Connec
 | Activity | Charge cycles per month for the last 12 months |
 | Event log | Full log with severity filter, search and CSV export |
 | Terminal | Raw `AT+SP…` console with shorthand (`235` → `AT+SP235?`) |
-| Firmware | Controller update from an Intel HEX file, with recovery for a wheel stuck in the bootloader (**experimental**) |
+| Firmware | Installed and published versions; controller update from an Intel HEX file, with recovery for a wheel stuck in the bootloader (**experimental, off until switched on** on the page or in Preferences) |
 | Tools | Identity, clock sync, next periodic check, system type, resets |
 | History | Snapshots stored in the browser; open offline, export, import, compare two |
 | Report | Printable service report of everything read |

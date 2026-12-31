@@ -1,5 +1,6 @@
 import { h, card, icon, toast, pickFile, typedConfirm, badge, kv, fmtNumber, modal } from '../ui.js';
 import { PRODUCTS } from '../registers.js';
+import { prefs, savePrefs } from '../store.js';
 import { verifyHex, selectSection, hexRecords, imageCrc, Bootloader } from '../bootloader.js';
 import { requestPort, USB_FILTERS, webSerialSupported } from '../protocol.js';
 import { bound, page } from './common.js';
@@ -316,17 +317,34 @@ export default {
             h('li', {}, 'Charge the battery (above 50 %).'),
             h('li', {}, 'The wheel must stand still, with nobody in the chair.'),
             h('li', {}, 'Use a firmware file that is meant for this exact product.'),
+            h('li', {}, 'If the wheel was provided by your health insurer, it may belong to them: ask them before changing it.'),
             h('li', {}, 'A snapshot of all values is stored automatically before the update.')))),
       card('Controller firmware update', { icon: 'firmware', class: 'firmware' },
         h('div.callout.danger', {}, icon('alert'), h('div', {}, h('strong', {}, 'Experimental. '), 'The update protocol was reverse engineered from the original tool and has not been tested on a real wheel yet. A failed update can make the wheel unusable.')),
         downloadCallout(app),
-        h('div.fw-row', {}, choose, startBtn),
-        fileInfo,
-        h('div.fw-progress', {}, steps, bar, statusLine),
-        logBox,
-        h('p.small.muted', {}, 'Wheel stuck in the bootloader after an interrupted update? ', h('a', { href: '#', onclick: (e) => {
-          e.preventDefault();
-          recover();
-        } }, 'Recover it here'), '.')));
+        prefs.flashing
+          ? [h('div.fw-row', {}, choose, startBtn),
+            fileInfo,
+            h('div.fw-progress', {}, steps, bar, statusLine),
+            logBox,
+            h('p.small.muted', {}, 'Wheel stuck in the bootloader after an interrupted update? ', h('a', { href: '#', onclick: (e) => {
+              e.preventDefault();
+              recover();
+            } }, 'Recover it here'), '. ', h('a', { href: '#', onclick: (e) => {
+              e.preventDefault();
+              savePrefs({ flashing: false });
+              app.renderView();
+            } }, 'Switch firmware updates off'), '.')]
+          : h('div.fw-off', {},
+            h('h4', {}, 'Firmware updates are switched off'),
+            h('p.muted', {}, 'Updating is the only feature that can make the wheel unusable, and it has never been run on a real wheel. It stays off until you switch it on. You can still read the installed versions and see what the manufacturer publishes.'),
+            h('button.btn.danger', { type: 'button', onclick: async () => {
+              const ok = await typedConfirm('Switch on firmware updates',
+                'Firmware updates have only been tested against the simulator. An interrupted or wrong update can leave the controller unusable, and you may lose the manufacturer\'s warranty. You do this at your own risk.',
+                'ENABLE');
+              if (!ok) return;
+              savePrefs({ flashing: true });
+              app.renderView();
+            } }, icon('unlock'), 'Switch on firmware updates…'))));
   },
 };

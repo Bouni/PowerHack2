@@ -2,7 +2,7 @@ import { PtClient, PRIORITY, webSerialSupported, requestPort, describePort, USB_
 import { PRODUCTS, IDENTITY, cmdKey, LEVELS } from './registers.js';
 import { SimPort } from './sim.js';
 import { snapshots, makeSnapshot, prefs, savePrefs, parseSnapshot } from './store.js';
-import { h, clear, icon, toast, modal, confirmDialog, pickFile, download, timestamp, spinner } from './ui.js';
+import { h, clear, icon, toast, modal, confirmDialog, typedConfirm, pickFile, download, timestamp, spinner } from './ui.js';
 import { buildReport } from './report.js';
 
 import overview from './views/overview.js';
@@ -411,7 +411,7 @@ class App extends EventTarget {
       h('div.welcome-grid', {},
         h('div.tile', {}, icon('history', 22), h('h3', {}, 'Earlier read-outs'), h('p', {}, 'Every connection stores a snapshot in this browser. Open one to look at it offline.'), h('button.btn.small', { onclick: () => this.navigate('history') }, 'Open history')),
         h('div.tile', {}, icon('upload', 22), h('h3', {}, 'Snapshot file'), h('p', {}, 'Open a snapshot that was exported on another computer.'), h('button.btn.small', { onclick: () => this.importSnapshot() }, 'Open file…')),
-        h('div.tile', {}, icon('info', 22), h('h3', {}, 'About'), h('p', {}, 'An independent, open service tool for WheelDrive wheels. Not affiliated with or endorsed by the manufacturer. Changing settings is at your own risk.')),
+        h('div.tile', {}, icon('info', 22), h('h3', {}, 'About'), h('p', {}, 'An independent, non-commercial open-source tool for WheelDrive wheels, under the MIT licence. Not affiliated with or endorsed by the manufacturer. Changing settings is at your own risk. If your wheel was provided by your health insurer, ask them before changing it.'), h('a.btn.small', { href: 'https://github.com/Bouni/PowerHack2', target: '_blank', rel: 'noopener' }, 'Source code')),
       ));
   }
 
@@ -500,16 +500,22 @@ class App extends EventTarget {
     const timeout = h('input.input', { type: 'number', min: 100, max: 5000, step: 50, value: prefs.timeout });
     const auto = h('input', { type: 'checkbox', checked: prefs.autoConnect });
     const any = h('input', { type: 'checkbox', checked: prefs.anyPort });
+    const flash = h('input', { type: 'checkbox', checked: prefs.flashing });
     const ok = await modal({
       title: 'Preferences',
       body: h('div.form', {},
         h('label.check', {}, auto, h('span', {}, 'Connect automatically when a known wheel is plugged in')),
         h('label.check', {}, any, h('span', {}, 'Show all serial ports in the port chooser (not only Microchip and FTDI)')),
+        h('label.check', {}, flash, h('span', {}, 'Allow experimental firmware updates (never tested on a real wheel)')),
         h('label.field', {}, h('span', {}, 'Reply timeout (ms)'), timeout, h('small', {}, 'The original tool waits 200 ms. Raise it if commands time out.'))),
       actions: [{ label: 'Cancel', value: null }, { label: 'Save', kind: 'primary', value: true }],
     });
     if (!ok) return;
-    savePrefs({ autoConnect: auto.checked, anyPort: any.checked, timeout: Math.max(100, Number(timeout.value) || 400) });
+    if (flash.checked && !prefs.flashing && !(await typedConfirm('Switch on firmware updates',
+      'Firmware updates have only been tested against the simulator. An interrupted or wrong update can leave the controller unusable, and you may lose the manufacturer\'s warranty. You do this at your own risk.',
+      'ENABLE'))) flash.checked = false;
+    savePrefs({ autoConnect: auto.checked, anyPort: any.checked, flashing: flash.checked, timeout: Math.max(100, Number(timeout.value) || 400) });
+    if (this.view?.id === 'firmware') this.renderView();
     if (this.client) this.client.timeout = prefs.timeout;
     toast('Preferences saved', 'success');
   }

@@ -51,6 +51,7 @@ const ICONS = {
   refresh: 'M20 11A8 8 0 0 0 5.3 6.3L3 9M3 3v6h6M4 13a8 8 0 0 0 14.7 4.7L21 15M21 21v-6h-6',
   save: 'M5 3h11l4 4v14H5zM8 3v5h7M8 21v-7h8v7',
   download: 'M12 3v12M7 10l5 5 5-5M4 21h16',
+  unlock: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 7.6-1.8',
   upload: 'M12 21V9M7 14l5-5 5 5M4 3h16',
   reset: 'M3 12a9 9 0 1 0 3-6.7M3 4v5h5',
   play: 'M7 4v16l13-8z',

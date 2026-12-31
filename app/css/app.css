@@ -440,6 +440,9 @@ select.input { padding-right: 28px; }
 
 /* ------------------------------------------------------------- firmware & tools */
 
+.fw-off { margin-top: 16px; padding: 18px 20px; border-radius: 12px; border: 1px dashed var(--border-strong); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.fw-off h4 { font-size: 14.5px; }
+.fw-off p { max-width: 720px; margin: 0 0 4px; }
 .fw-row { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0; }
 .file-info { padding: 14px 16px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border); }
 .fw-progress { margin-top: 16px; }

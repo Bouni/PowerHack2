@@ -80,7 +80,7 @@ export function parseSnapshot(text) {
 // --------------------------------------------------------------------- prefs
 
 const PREFS_KEY = 'powerhack.prefs';
-const DEFAULTS = { level: 4, advanced: false, theme: 'dark', autoConnect: true, anyPort: false, timeout: 400 };
+const DEFAULTS = { level: 4, advanced: false, theme: 'dark', autoConnect: true, anyPort: false, timeout: 400, flashing: false };
 
 export const prefs = {
   ...DEFAULTS,

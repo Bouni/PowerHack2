@@ -14,14 +14,18 @@ As requested here: [We built a wheelchair out of scraps and spite (40C3)](https:
 > This project is **not affiliated with or endorsed by the manufacturer**. The protocol was worked out
 > independently and the app has so far **only been tested against its built-in simulator**, not a real
 > wheel. You change the settings of a mobility device at your own risk. Firmware updates are
-> experimental and can leave the wheel unusable.
+> experimental, can leave the wheel unusable, and are switched off until you switch them on.
+>
+> If your wheel was provided by your health insurer (Krankenkasse), it may belong to them.
+> Ask them before changing settings or firmware.
 
 ## What's in this repository
 
 | Path | Contents |
 |---|---|
-| [`PROTOCOL.md`](PROTOCOL.md) | The USB protocol: connection, login, `AT+SP…` commands, register tables, bootloader |
+| [`PROTOCOL.md`](PROTOCOL.md) | The USB protocol: connection, login, `AT+SP…` commands, register reference, bootloader, verification status |
 | [`app/`](app/) | The web app (plain HTML, CSS and JavaScript, no build step) |
+| [`scripts/`](scripts/) | Fetching the published firmware lists; generating the register reference |
 | [`docs/screenshots/`](docs/screenshots/) | The screenshots below |
 
 ## Features
@@ -31,7 +35,9 @@ As requested here: [We built a wheelchair out of scraps and spite (40C3)](https:
 - **Change settings** with range checks, a review of every change before writing, and read-back to confirm.
 - **Back up and restore** settings as JSON.
 - **Service data**: counters, service-life usage, monthly activity and the full event log.
-- **Maintenance**: owner details, clock sync, next service date, resets and firmware updates.
+- **Maintenance**: owner details, clock sync, next service date and resets.
+- **Firmware**: installed versions, the versions the manufacturer publishes, and (off by default,
+  experimental) controller firmware updates.
 - **History**: every read-out can be stored in the browser, opened offline later and compared.
 - **Printable service report.**
 - **Simulator** to try every feature without a wheel.
@@ -97,7 +103,8 @@ Send raw `AT+SP…` commands and see the wheel's replies.
 
 ### Firmware
 
-Controller firmware update from an Intel HEX file, with recovery for a wheel stuck in the bootloader.
+Installed versions, where to get the firmware and what the manufacturer publishes. Updating from an
+Intel HEX file is switched off until you enable it, because it has never been tested on a real wheel.
 
 ![Firmware page](docs/screenshots/firmware.png)
 
@@ -128,3 +135,23 @@ See [`app/README.md`](app/README.md) for details, for running the app on your ow
 - The original software's cloud, licensing and remote-service features.
 - Battery (BMS) event logs, which the original only offers for other product lines.
 - Translations: the app is English only.
+
+## Help wanted: verify the protocol
+
+Nothing has been checked against a real wheel yet. If you have one, a recorded session helps most:
+see [How to verify](PROTOCOL.md#how-to-verify) in `PROTOCOL.md`, and open an issue with what you
+find (without your wheel's serial numbers).
+
+## Legal notes
+
+- **Licence:** [MIT](LICENSE). The software comes without any warranty.
+- **Non-commercial:** this is a free hobby project. Nothing is sold, and there is no paid support
+  or service. It is not a medical device and not meant for professional care providers; they are
+  bound by the operator rules for medical devices (MPBetreibV).
+- **Independent:** not affiliated with, authorised or endorsed by the manufacturer. Product names are
+  used only to say which devices the tool works with.
+- **No vendor material:** the repository contains no code, binaries, documentation, texts or data
+  files of the original software, and no firmware. The protocol was worked out for interoperability
+  (§ 69e UrhG); all names and descriptions are this project's own. The hosted app links to firmware
+  on the manufacturer's server and shows its published version list, but never hosts firmware.
+- **Your data:** everything the app reads stays in your browser. Nothing is sent anywhere.
