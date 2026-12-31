@@ -44,7 +44,7 @@ class SimWheel {
     set('001', '2024-01-22 10:14:03');
     set('298', 'M-77812-0193');
     set('112', '04D8-000A-7F31C0D2');
-    set('000', '1.08.02 WHEELDRIVE', 'MAIN');
+    set('000', '4.400', 'MAIN');
     set('008', 'PCA0290 rev C', 'MAIN');
     set('000', '1.03.00 UI', 'UI');
     set('008', 'PCA0310 rev A', 'UI');
@@ -238,7 +238,7 @@ class SimWheel {
       } else if (cmd === CMD.JUMP_TO_APP && this.mode === 'boot') {
         this.mode = 'app';
         this.loggedIn = false;
-        const ver = '1.08.03 WHEELDRIVE';
+        const ver = '4.500';
         this.regs.set('000?MAIN', ver);
         this.port?.drop(800);
       }

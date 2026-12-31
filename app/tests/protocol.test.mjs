@@ -36,7 +36,7 @@ test('login, read, write against the simulator', async () => {
   const c = new PtClient(port);
   await c.connect();
   assert.equal(await c.read('030'), '201');
-  assert.equal(await c.read('000', 'MAIN'), '1.08.02 WHEELDRIVE');
+  assert.equal(await c.read('000', 'MAIN'), '4.400');
   assert.equal(await c.read('999'), null);
   assert.equal(await c.write('215', '', '45'), true);
   assert.equal(await c.read('215'), '45');
@@ -96,6 +96,6 @@ test('firmware update through the simulated bootloader', async () => {
   await new Promise((r) => setTimeout(r, 1000));
   const c2 = new PtClient(port);
   await c2.connect();
-  assert.equal(await c2.read('000', 'MAIN'), '1.08.03 WHEELDRIVE');
+  assert.equal(await c2.read('000', 'MAIN'), '4.500');
   await c2.disconnect();
 });

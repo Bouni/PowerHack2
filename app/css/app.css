@@ -271,6 +271,7 @@ select.input { padding-right: 28px; }
 .callout.danger { border-color: color-mix(in srgb, var(--error) 40%, transparent); background: color-mix(in srgb, var(--error) 8%, transparent); color: var(--text); }
 .callout.danger .icon { color: var(--error); }
 .callout ul { margin: 6px 0 0; padding-left: 18px; }
+.callout + .callout { margin-top: 10px; }
 
 .banner { display: flex; align-items: center; gap: 12px; padding: 10px 16px; margin: 0 0 18px; max-width: 1400px; border-radius: 12px; background: color-mix(in srgb, var(--accent-2) 12%, transparent); border: 1px solid color-mix(in srgb, var(--accent-2) 35%, transparent); }
 .banner .icon { color: var(--accent-2); }

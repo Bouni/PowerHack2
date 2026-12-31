@@ -30,6 +30,47 @@ async function findPort(old) {
   }) ?? ports.find((p) => USB_FILTERS.some((f) => f.usbVendorId === p.getInfo().usbVendorId)) ?? null;
 }
 
+/**
+ * Where the manufacturer publishes WheelDrive controller firmware. The original tool reads the
+ * version list and downloads the file from here. Last checked 2026-12-31. The server only
+ * speaks plain HTTP without CORS, so the browser cannot fetch it for us: the user downloads it.
+ */
+export const FIRMWARE_SOURCE = {
+  checked: '2026-12-31',
+  folder: 'http://powertalk.indes.eu/firmware/wd/main/',
+  list: 'http://powertalk.indes.eu/firmware/wd/main/firmware_versions.xml',
+  testList: 'http://powertalktest.indes.eu/firmware/wd/main/firmware_versions.xml',
+  version: '4.500',
+  file: 'Wheeldrive_4500.hex',
+  systemTypes: [200, 202], // 201 (OEM) is only listed on the test server
+};
+
+/** Compares the installed controller firmware with the latest published release. */
+function releaseBadge(app, v) {
+  const slot = h('span', {}, badge('updatable', 'ok'));
+  if (!FIRMWARE_SOURCE.systemTypes.includes(app.product.systemType)) return slot;
+  app.watch(v.fw.id, v.fw.sub, (raw) => {
+    const installed = String(raw).trim().split(/\s+/)[0];
+    slot.replaceChildren(installed.toLowerCase() === FIRMWARE_SOURCE.version
+      ? badge('latest release', 'ok')
+      : badge(`${FIRMWARE_SOURCE.version} available`, 'warn'));
+  });
+  return slot;
+}
+
+function downloadCallout(p) {
+  const listed = FIRMWARE_SOURCE.systemTypes.includes(p.systemType);
+  const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
+  return h('div.callout', {}, icon('download'), h('div', {},
+    h('strong', {}, 'Where to get the file. '),
+    'The manufacturer publishes WheelDrive controller firmware on its update server; the original tool downloads it from there. ',
+    listed
+      ? h('span', {}, `Latest release when last checked (${FIRMWARE_SOURCE.checked}): version ${FIRMWARE_SOURCE.version}, `, link(FIRMWARE_SOURCE.folder + FIRMWARE_SOURCE.file, FIRMWARE_SOURCE.file), '. ')
+      : h('span', {}, `For the ${p.name} the server only lists a test build (`, link(FIRMWARE_SOURCE.testList, 'test version list'), '). '),
+    'Check the ', link(FIRMWARE_SOURCE.list, 'current version list'), ' for newer files. ',
+    h('span.muted', {}, 'The server only offers plain HTTP, so your browser may ask you to confirm the download. Save the file, then choose it below.')));
+}
+
 export default {
   id: 'firmware',
   title: 'Firmware',
@@ -200,7 +241,7 @@ export default {
     return page(
       h('div.grid.cols-2', {},
         card('Installed versions', { icon: 'chip' },
-          h('table.table', {}, h('tbody', {}, p.versions.map((v) => h('tr', {}, h('td', {}, v.label), h('td.mono', {}, v.fw ? bound(app, v.fw.id, v.fw.sub) : '–'), h('td', {}, v.boot ? badge('updatable', 'ok') : '')))))),
+          h('table.table', {}, h('tbody', {}, p.versions.map((v) => h('tr', {}, h('td', {}, v.label), h('td.mono', {}, v.fw ? bound(app, v.fw.id, v.fw.sub) : '–'), h('td.right', {}, v.boot ? releaseBadge(app, v) : '')))))),
         card('Before you start', { icon: 'alert' },
           h('ul.checklist', {},
             h('li', {}, 'Charge the battery (above 50 %).'),
@@ -209,6 +250,7 @@ export default {
             h('li', {}, 'A snapshot of all values is stored automatically before the update.')))),
       card('Controller firmware update', { icon: 'firmware', class: 'firmware' },
         h('div.callout.danger', {}, icon('alert'), h('div', {}, h('strong', {}, 'Experimental. '), 'The update protocol was reverse engineered from the original tool and has not been tested on a real wheel yet. A failed update can make the wheel unusable.')),
+        downloadCallout(p),
         h('div.fw-row', {}, choose, startBtn),
         fileInfo,
         h('div.fw-progress', {}, steps, bar, statusLine),
