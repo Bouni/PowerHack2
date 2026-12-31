@@ -1,0 +1,12 @@
+# Original Indes PowerTalk material: never commit
+PowerTalk2setup.exe
+*.PDF
+*.pdf
+PowerTalk_1.1.5.2/
+PowerTalk_1.1.5.2-src/
+
+# .NET build output
+bin/
+obj/
+*.user
+.vs/
